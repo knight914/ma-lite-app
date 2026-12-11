@@ -120,6 +120,11 @@ public class MainActivity extends Activity {
         play.setOnClickListener(v -> cmd(playing ? "player_queues/pause" : "player_queues/play"));
 
         root.addView(row, new FrameLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT));
+        Button gear = btn("\u2699");
+        FrameLayout.LayoutParams glp = new FrameLayout.LayoutParams(dp(64), dp(64), Gravity.TOP | Gravity.END);
+        glp.topMargin = dp(8); glp.rightMargin = dp(8);
+        gear.setOnClickListener(v -> showSettings());
+        root.addView(gear, glp);
         paint();
         poll();
     }
@@ -134,8 +139,9 @@ public class MainActivity extends Activity {
     }
 
     private void paint() {
+        int top = sp.getBoolean("dynamic", true) ? dominant : Color.parseColor("#1E88E5");
         GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{dominant, Color.parseColor("#12161A")});
+                new int[]{top, Color.parseColor("#12161A")});
         root.setBackground(g);
     }
 
@@ -222,5 +228,89 @@ public class MainActivity extends Activity {
         }
         if (cnt == 0) return Color.DKGRAY;
         return Color.rgb((int) (r / cnt), (int) (g / cnt), (int) (bl / cnt));
+    }
+
+    private void showSettings() {
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setBackgroundColor(Color.parseColor("#101418"));
+        col.setPadding(dp(50), dp(24), dp(50), dp(24));
+        TextView h = new TextView(this);
+        h.setText("设置");
+        h.setTextColor(Color.WHITE);
+        h.setTextSize(22);
+        col.addView(h);
+
+        final EditText host = field("服务器主机", false);
+        host.setText(sp.getString("host", "192.168.110.15"));
+        final EditText port = field("端口", true);
+        port.setText(sp.getString("port", "8095"));
+        final EditText token = field("访问令牌", false);
+        token.setText(sp.getString("token", ""));
+        col.addView(host); col.addView(port); col.addView(token);
+
+        final Spinner spn = new Spinner(this);
+        ArrayAdapter<String> ad = new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, new java.util.ArrayList<>());
+        spn.setAdapter(ad);
+        col.addView(spn);
+        new Thread(() -> {
+            try {
+                String r = api("{\"message_id\":3,\"command\":\"players/all\",\"args\":{}}");
+                org.json.JSONArray arr = new org.json.JSONArray(new JSONObject(r).get("result").toString());
+                final java.util.List<String> names = new java.util.ArrayList<>();
+                final java.util.List<String> ids = new java.util.ArrayList<>();
+                for (int i = 0; i < arr.length(); i++) {
+                    JSONObject o = arr.getJSONObject(i);
+                    if (!"group".equals(o.optString("type"))) continue;
+                    names.add(o.optString("name") + " (组)");
+                    ids.add(o.optString("player_id"));
+                }
+                for (int i = 0; i < arr.length(); i++) {
+                    JSONObject o = arr.getJSONObject(i);
+                    if ("group".equals(o.optString("type"))) continue;
+                    if (!o.optBoolean("available", true)) continue;
+                    names.add(o.optString("name"));
+                    ids.add(o.optString("player_id"));
+                }
+                ui.post(() -> {
+                    ad.clear(); ad.addAll(names); ad.notifyDataSetChanged();
+                    String cur = sp.getString("player", "up400bde4c");
+                    int idx = ids.indexOf(cur);
+                    if (idx >= 0) spn.setSelection(idx);
+                    spn.setTag(ids);
+                });
+            } catch (Exception ignored) {}
+        }).start();
+
+        final Switch dyn = new Switch(this);
+        dyn.setText("动态配色（跟随专辑封面）");
+        dyn.setTextColor(Color.WHITE);
+        dyn.setChecked(sp.getBoolean("dynamic", true));
+        col.addView(dyn);
+
+        Button save = new Button(this);
+        save.setText("保存");
+        save.setOnClickListener(v -> {
+            SharedPreferences.Editor e = sp.edit();
+            e.putString("host", host.getText().toString().trim());
+            e.putString("port", port.getText().toString().trim());
+            e.putString("token", token.getText().toString().trim());
+            e.putBoolean("dynamic", dyn.isChecked());
+            Object tag = spn.getTag();
+            if (tag instanceof java.util.List) {
+                java.util.List<?> ids = (java.util.List<?>) tag;
+                int i = spn.getSelectedItemPosition();
+                if (i >= 0 && i < ids.size()) e.putString("player", String.valueOf(ids.get(i)));
+            }
+            e.apply();
+            root.removeAllViews();
+            showPlayer();
+        });
+        col.addView(save);
+
+        ScrollView sv = new ScrollView(this);
+        sv.addView(col);
+        root.removeAllViews();
+        root.addView(sv);
     }
 }
