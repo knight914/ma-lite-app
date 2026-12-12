@@ -175,11 +175,11 @@ public class MainActivity extends Activity {
         info.addView(title); info.addView(artist);
         info.addView(progress, new LinearLayout.LayoutParams(dp(520), dp(30)));
         info.addView(status); info.addView(ctrl); info.addView(volRow);
-        row.addView(info, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        row.addView(info, new LinearLayout.LayoutParams(dp(560), LinearLayout.LayoutParams.WRAP_CONTENT));
 
         FrameLayout center = new FrameLayout(this);
         FrameLayout.LayoutParams rowLp = new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT);
+                FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT);
         rowLp.gravity = Gravity.CENTER;
         center.addView(row, rowLp);
         page.addView(center, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
