@@ -193,6 +193,12 @@ public class MainActivity extends Activity {
 
         queueBox = new LinearLayout(this);
         queueBox.setOrientation(LinearLayout.VERTICAL);
+        TextView ph = new TextView(this);
+        ph.setText("队列为空");
+        ph.setTextColor(Color.parseColor("#66FFFFFF"));
+        ph.setTextSize(13);
+        ph.setPadding(dp(6), dp(10), 0, 0);
+        queueBox.addView(ph);
         ScrollView sv = new ScrollView(this);
         sv.addView(queueBox);
         page.addView(sv, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(130)));
