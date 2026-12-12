@@ -173,7 +173,7 @@ public class MainActivity extends Activity {
         volRow.addView(volume, new LinearLayout.LayoutParams(dp(200), LinearLayout.LayoutParams.WRAP_CONTENT));
 
         info.addView(title); info.addView(artist);
-        info.addView(progress, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(28)));
+        info.addView(progress, new LinearLayout.LayoutParams(dp(520), dp(30)));
         info.addView(status); info.addView(ctrl); info.addView(volRow);
         row.addView(info, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
@@ -313,6 +313,18 @@ public class MainActivity extends Activity {
                 names.add((nm.isEmpty() ? "(未知)" : nm) + (ar.isEmpty() ? "" : "  ·  " + ar));
             }
             ui.post(() -> {
+                if (names.isEmpty()) {
+                    if (queueBox.getChildCount() != 1) {
+                        queueBox.removeAllViews();
+                        TextView e = new TextView(this);
+                        e.setText("队列为空");
+                        e.setTextColor(Color.parseColor("#66FFFFFF"));
+                        e.setTextSize(13);
+                        e.setPadding(dp(6), dp(10), 0, 0);
+                        queueBox.addView(e);
+                    }
+                    return;
+                }
                 if (names.size() == queueBox.getChildCount()) return;
                 queueBox.removeAllViews();
                 for (int i = 0; i < names.size(); i++) {
