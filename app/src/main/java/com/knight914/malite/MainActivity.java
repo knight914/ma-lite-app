@@ -131,11 +131,25 @@ public class MainActivity extends Activity {
         sv.addView(queueBox);
         page.addView(sv, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
+        LinearLayout bar = new LinearLayout(this);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        Button pname = new Button(this);
+        pname.setText(playerName());
+        pname.setAllCaps(false);
+        pname.setTextColor(Color.WHITE);
+        pname.setBackgroundColor(Color.parseColor("#22FFFFFF"));
+        pname.setOnClickListener(v -> showPlayerPicker());
+        Button search = btn("\uD83D\uDD0D");
+        search.setOnClickListener(v -> showSearch());
         Button gear = btn("\u2699");
-        FrameLayout.LayoutParams glp = new FrameLayout.LayoutParams(dp(56), dp(56), Gravity.TOP | Gravity.END);
         gear.setOnClickListener(v -> showSettings());
+        bar.addView(pname, new LinearLayout.LayoutParams(0, dp(44), 1f));
+        bar.addView(search);
+        bar.addView(gear);
+        page.addView(bar, 0);
+
         root.addView(page, new FrameLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT));
-        root.addView(gear, glp);
 
         prev.setOnClickListener(v -> cmd("player_queues/previous"));
         next.setOnClickListener(v -> cmd("player_queues/next"));
@@ -362,5 +376,133 @@ public class MainActivity extends Activity {
         sv.addView(col);
         root.removeAllViews();
         root.addView(sv);
+    }
+
+    private String playerName() {
+        return sp.getString("player_name", "选择播放器");
+    }
+
+    private List<String> lastNames = new ArrayList<>();
+    private List<String> lastIds = new ArrayList<>();
+
+    private void showPlayerPicker() {
+        final LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setBackgroundColor(Color.parseColor("#101418"));
+        col.setPadding(dp(20), dp(16), dp(20), dp(16));
+        TextView h = new TextView(this);
+        h.setText("选择播放器"); h.setTextColor(Color.WHITE); h.setTextSize(18);
+        col.addView(h);
+        ScrollView sv = new ScrollView(this);
+        sv.addView(col);
+        root.removeAllViews();
+        root.addView(sv);
+        new Thread(() -> {
+            try {
+                JSONObject r = new JSONObject(api("{\"message_id\":7,\"command\":\"players/all\",\"args\":{}}"));
+                JSONArray arr = r.optJSONArray("result");
+                final List<String> names = new ArrayList<>();
+                final List<String> ids = new ArrayList<>();
+                for (int pass = 0; pass < 2 && arr != null; pass++)
+                    for (int i = 0; i < arr.length(); i++) {
+                        JSONObject o = arr.optJSONObject(i); if (o == null) continue;
+                        boolean g = "group".equals(o.optString("type"));
+                        if (pass == 0 && !g) continue;
+                        if (pass == 1 && g) continue;
+                        names.add(o.optString("name") + (g ? "   [组]" : ""));
+                        ids.add(o.optString("player_id"));
+                    }
+                ui.post(() -> {
+                    for (int i = 0; i < names.size(); i++) {
+                        final int idx = i;
+                        TextView tv = new TextView(this);
+                        tv.setText(names.get(i));
+                        tv.setTextColor(Color.WHITE);
+                        tv.setTextSize(16);
+                        tv.setPadding(dp(10), dp(14), dp(10), dp(14));
+                        tv.setOnClickListener(v -> {
+                            sp.edit().putString("player", ids.get(idx))
+                                     .putString("player_name", names.get(idx).replace("   [组]", ""))
+                                     .apply();
+                            lastArt = null; lastArtTag = null;
+                            root.removeAllViews(); showPlayer();
+                        });
+                        col.addView(tv);
+                    }
+                });
+            } catch (Exception ignored) {}
+        }).start();
+    }
+
+    private void showSearch() {
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setBackgroundColor(Color.parseColor("#101418"));
+        col.setPadding(dp(20), dp(14), dp(20), dp(14));
+
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        final EditText q = field("搜索歌曲", false);
+        Button go = new Button(this);
+        go.setText("搜索");
+        Button back = new Button(this);
+        back.setText("返回");
+        back.setOnClickListener(v -> { root.removeAllViews(); showPlayer(); });
+        row.addView(q, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        row.addView(go);
+        row.addView(back);
+        col.addView(row);
+
+        final LinearLayout results = new LinearLayout(this);
+        results.setOrientation(LinearLayout.VERTICAL);
+        ScrollView sv = new ScrollView(this);
+        sv.addView(results);
+        col.addView(sv, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        root.removeAllViews();
+        root.addView(col);
+
+        go.setOnClickListener(v -> {
+            final String text = q.getText().toString().trim();
+            if (text.isEmpty()) return;
+            results.removeAllViews();
+            TextView tip = new TextView(this);
+            tip.setText("搜索中…"); tip.setTextColor(Color.GRAY);
+            results.addView(tip);
+            new Thread(() -> {
+                try {
+                    JSONObject r = new JSONObject(api("{\"message_id\":8,\"command\":\"music/search\",\"args\":{\"search_query\":\"" + text.replace("\"", "") + "\",\"media_types\":[\"track\"],\"limit\":20}}"));
+                    JSONObject o = r.optJSONObject("result"); if (o == null) o = r;
+                    JSONArray tracks = o.optJSONArray("tracks");
+                    ui.post(() -> {
+                        results.removeAllViews();
+                        if (tracks == null || tracks.length() == 0) {
+                            TextView t = new TextView(this);
+                            t.setText("没有结果"); t.setTextColor(Color.GRAY);
+                            results.addView(t);
+                            return;
+                        }
+                        for (int i = 0; i < tracks.length(); i++) {
+                            final JSONObject tr = tracks.optJSONObject(i);
+                            if (tr == null) continue;
+                            TextView tv = new TextView(this);
+                            String nm = tr.optString("name", "");
+                            String ar = "";
+                            try { JSONArray ars = tr.optJSONArray("artists"); if (ars != null && ars.length() > 0) ar = ars.optJSONObject(0).optString("name", ""); } catch (Exception ignored) {}
+                            tv.setText(nm + (ar.isEmpty() ? "" : "  ·  " + ar));
+                            tv.setTextColor(Color.WHITE);
+                            tv.setTextSize(16);
+                            tv.setPadding(dp(8), dp(12), dp(8), dp(12));
+                            tv.setOnClickListener(vv -> {
+                                String qid = sp.getString("player", "up400bde4c");
+                                apiAsync("{\"message_id\":9,\"command\":\"player_queues/play_media\",\"args\":{\"queue_id\":\"" + qid + "\",\"media\":" + tr.toString() + "}}");
+                            });
+                            results.addView(tv);
+                        }
+                    });
+                } catch (Exception ignored) {}
+            }).start();
+        });
     }
 }
