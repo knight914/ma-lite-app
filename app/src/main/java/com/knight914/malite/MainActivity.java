@@ -147,6 +147,7 @@ public class MainActivity extends Activity {
         progress = new SeekBar(this);
         progress.setEnabled(false);
         progress.setPadding(0, 0, 0, 0);
+        progress.setMinimumWidth(0);
         status = new TextView(this);
         status.setTextColor(Color.parseColor("#8AFFFFFF"));
         status.setTextSize(11);
@@ -171,10 +172,17 @@ public class MainActivity extends Activity {
         volRow.addView(vl);
         volRow.addView(volume, new LinearLayout.LayoutParams(dp(200), LinearLayout.LayoutParams.WRAP_CONTENT));
 
-        info.addView(title); info.addView(artist); info.addView(progress);
+        info.addView(title); info.addView(artist);
+        info.addView(progress, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(28)));
         info.addView(status); info.addView(ctrl); info.addView(volRow);
         row.addView(info, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        page.addView(row);
+
+        FrameLayout center = new FrameLayout(this);
+        FrameLayout.LayoutParams rowLp = new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT);
+        rowLp.gravity = Gravity.CENTER;
+        center.addView(row, rowLp);
+        page.addView(center, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
         TextView qh = new TextView(this);
         qh.setText("队列");
@@ -187,7 +195,7 @@ public class MainActivity extends Activity {
         queueBox.setOrientation(LinearLayout.VERTICAL);
         ScrollView sv = new ScrollView(this);
         sv.addView(queueBox);
-        page.addView(sv, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        page.addView(sv, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(130)));
 
         root.addView(page, new FrameLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT));
 
