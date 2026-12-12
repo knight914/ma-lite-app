@@ -6,6 +6,7 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -15,11 +16,14 @@ import android.view.Gravity;
 import android.view.View;
 import android.widget.*;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.util.ArrayList;
+import java.util.List;
 
 public class MainActivity extends Activity {
     SharedPreferences sp;
@@ -27,8 +31,10 @@ public class MainActivity extends Activity {
     FrameLayout root;
     ImageView art;
     TextView title, artist, status;
-    SeekBar progress;
-    boolean playing = false;
+    SeekBar progress, volume;
+    LinearLayout queueBox;
+    boolean playing = false, dragging = false;
+    String lastArtTag;
     Bitmap lastArt;
     int dominant = Color.parseColor("#1E88E5");
 
@@ -43,20 +49,26 @@ public class MainActivity extends Activity {
 
     private int dp(int v) { return (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, getResources().getDisplayMetrics()); }
 
+    private EditText field(String hint, boolean num) {
+        EditText e = new EditText(this);
+        e.setHint(hint); e.setTextColor(Color.WHITE); e.setHintTextColor(Color.GRAY);
+        if (num) e.setInputType(InputType.TYPE_CLASS_NUMBER);
+        return e;
+    }
+
     private void showSetup() {
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
         col.setGravity(Gravity.CENTER);
-        col.setPadding(dp(60), dp(40), dp(60), dp(40));
+        col.setPadding(dp(80), dp(20), dp(80), dp(20));
         col.setBackgroundColor(Color.parseColor("#101418"));
         TextView t = new TextView(this);
-        t.setText("连接 Music Assistant");
-        t.setTextColor(Color.WHITE); t.setTextSize(24);
-        t.setPadding(0, 0, 0, dp(20));
+        t.setText("连接 Music Assistant"); t.setTextColor(Color.WHITE); t.setTextSize(22);
         col.addView(t);
-        final EditText host = field("服务器地址（如 192.168.110.15）", false);
+        final EditText host = field("服务器地址 192.168.110.15", false);
         final EditText port = field("端口 8095", true);
-        final EditText token = field("访问令牌（MA 用户令牌）", false);
+        final EditText token = field("访问令牌", false);
+        port.setText("8095");
         col.addView(host); col.addView(port); col.addView(token);
         Button go = new Button(this);
         go.setText("保存并连接");
@@ -70,84 +82,93 @@ public class MainActivity extends Activity {
         root.addView(col);
     }
 
-    private EditText field(String hint, boolean number) {
-        EditText e = new EditText(this);
-        e.setHint(hint);
-        e.setTextColor(Color.WHITE);
-        e.setHintTextColor(Color.GRAY);
-        if (number) e.setInputType(InputType.TYPE_CLASS_NUMBER);
-        e.setPadding(0, dp(8), 0, dp(8));
-        return e;
-    }
-
     private void showPlayer() {
         root.removeAllViews();
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(28), dp(20), dp(28), dp(20));
+        LinearLayout page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.setPadding(dp(20), dp(14), dp(20), dp(10));
 
-        FrameLayout artBox = new FrameLayout(this);
+        LinearLayout top = new LinearLayout(this);
+        top.setOrientation(LinearLayout.HORIZONTAL);
+
+        LinearLayout left = new LinearLayout(this);
+        left.setOrientation(LinearLayout.VERTICAL);
         art = new ImageView(this);
         art.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 4f);
-        artBox.addView(art, new FrameLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT));
-        row.addView(artBox, alp);
+        art.setBackgroundColor(Color.parseColor("#22FFFFFF"));
+        left.addView(art, new LinearLayout.LayoutParams(dp(300), dp(300)));
 
-        LinearLayout col = new LinearLayout(this);
-        col.setOrientation(LinearLayout.VERTICAL);
-        col.setPadding(dp(28), 0, 0, 0);
-        title = new TextView(this);
-        title.setTextColor(Color.WHITE); title.setTextSize(26);
-        artist = new TextView(this);
-        artist.setTextColor(Color.parseColor("#CCFFFFFF")); artist.setTextSize(16);
-        artist.setPadding(0, dp(6), 0, dp(18));
-        progress = new SeekBar(this);
-        progress.setEnabled(false);
-        status = new TextView(this);
-        status.setTextColor(Color.parseColor("#99FFFFFF")); status.setTextSize(12);
+        LinearLayout right = new LinearLayout(this);
+        right.setOrientation(LinearLayout.VERTICAL);
+        right.setPadding(dp(24), 0, 0, 0);
+        title = new TextView(this); title.setTextColor(Color.WHITE); title.setTextSize(24);
+        artist = new TextView(this); artist.setTextColor(Color.parseColor("#CCFFFFFF")); artist.setTextSize(15);
+        artist.setPadding(0, dp(4), 0, dp(10));
+        progress = new SeekBar(this); progress.setEnabled(false);
+        status = new TextView(this); status.setTextColor(Color.parseColor("#99FFFFFF")); status.setTextSize(11);
         LinearLayout ctrl = new LinearLayout(this);
         ctrl.setOrientation(LinearLayout.HORIZONTAL);
-        ctrl.setGravity(Gravity.CENTER);
-        Button prev = btn("⏮"), play = btn("⏯"), next = btn("⏭");
+        ctrl.setGravity(Gravity.CENTER_VERTICAL);
+        Button prev = btn("\u23EE"), play = btn("\u23EF"), next = btn("\u23ED");
         ctrl.addView(prev); ctrl.addView(play); ctrl.addView(next);
-        col.addView(title); col.addView(artist); col.addView(progress); col.addView(status); col.addView(ctrl);
-        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 5f);
-        row.addView(col, clp);
+        LinearLayout volRow = new LinearLayout(this);
+        volRow.setOrientation(LinearLayout.HORIZONTAL);
+        volRow.setGravity(Gravity.CENTER_VERTICAL);
+        TextView vl = new TextView(this); vl.setText("音量"); vl.setTextColor(Color.parseColor("#99FFFFFF")); vl.setTextSize(12);
+        volume = new SeekBar(this); volume.setMax(100);
+        volRow.addView(vl); volRow.addView(volume, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        right.addView(title); right.addView(artist); right.addView(progress); right.addView(status);
+        right.addView(ctrl); right.addView(volRow);
+
+        top.addView(left);
+        top.addView(right, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        page.addView(top);
+
+        queueBox = new LinearLayout(this);
+        queueBox.setOrientation(LinearLayout.VERTICAL);
+        ScrollView sv = new ScrollView(this);
+        sv.addView(queueBox);
+        page.addView(sv, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        Button gear = btn("\u2699");
+        FrameLayout.LayoutParams glp = new FrameLayout.LayoutParams(dp(56), dp(56), Gravity.TOP | Gravity.END);
+        gear.setOnClickListener(v -> showSettings());
+        root.addView(page, new FrameLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT));
+        root.addView(gear, glp);
 
         prev.setOnClickListener(v -> cmd("player_queues/previous"));
         next.setOnClickListener(v -> cmd("player_queues/next"));
         play.setOnClickListener(v -> cmd(playing ? "player_queues/pause" : "player_queues/play"));
+        volume.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            public void onProgressChanged(SeekBar s, int p, boolean fromUser) {}
+            public void onStartTrackingTouch(SeekBar s) { dragging = true; }
+            public void onStopTrackingTouch(SeekBar s) {
+                dragging = false;
+                String pid = sp.getString("player", "up400bde4c");
+                apiAsync("{\"message_id\":9,\"command\":\"players/cmd/volume_set\",\"args\":{\"player_id\":\"" + pid + "\",\"volume_level\":" + s.getProgress() + "}}");
+            }
+        });
 
-        root.addView(row, new FrameLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT));
-        Button gear = btn("\u2699");
-        FrameLayout.LayoutParams glp = new FrameLayout.LayoutParams(dp(64), dp(64), Gravity.TOP | Gravity.END);
-        glp.topMargin = dp(8); glp.rightMargin = dp(8);
-        gear.setOnClickListener(v -> showSettings());
-        root.addView(gear, glp);
         paint();
         poll();
     }
 
     private Button btn(String s) {
         Button b = new Button(this);
-        b.setText(s); b.setTextSize(22);
+        b.setText(s); b.setTextSize(20); b.setTextColor(Color.WHITE);
         b.setBackgroundColor(Color.TRANSPARENT);
-        b.setTextColor(Color.WHITE);
-        b.setPadding(dp(20), 0, dp(20), 0);
+        b.setPadding(dp(14), 0, dp(14), 0);
         return b;
     }
 
     private void paint() {
         int top = sp.getBoolean("dynamic", true) ? dominant : Color.parseColor("#1E88E5");
-        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{top, Color.parseColor("#12161A")});
-        root.setBackground(g);
+        root.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{top, Color.parseColor("#12161A")}));
     }
 
-    private String base() {
-        return "http://" + sp.getString("host", "192.168.110.15") + ":" + sp.getString("port", "8095");
-    }
+    private String base() { return "http://" + sp.getString("host", "192.168.110.15") + ":" + sp.getString("port", "8095"); }
 
     private String api(String body) throws Exception {
         HttpURLConnection c = (HttpURLConnection) new URL(base() + "/api").openConnection();
@@ -165,22 +186,22 @@ public class MainActivity extends Activity {
         return new String(o.toByteArray(), "UTF-8");
     }
 
+    private void apiAsync(String body) {
+        new Thread(() -> { try { api(body); } catch (Exception ignored) {} }).start();
+    }
+
     private void cmd(String command) {
-        new Thread(() -> {
-            try {
-                api("{\"message_id\":1,\"command\":\"" + command + "\",\"args\":{\"queue_id\":\"" + sp.getString("player", "up400bde4c") + "\"}}");
-                ui.post(this::poll);
-            } catch (Exception e) { status.setText("命令失败: " + e.getMessage()); }
-        }).start();
+        String qid = sp.getString("player", "up400bde4c");
+        apiAsync("{\"message_id\":1,\"command\":\"" + command + "\",\"args\":{\"queue_id\":\"" + qid + "\"}}");
+        ui.postDelayed(this::poll, 700);
     }
 
     private void poll() {
         new Thread(() -> {
             try {
                 String pid = sp.getString("player", "up400bde4c");
-                String r = api("{\"message_id\":2,\"command\":\"players/get\",\"args\":{\"player_id\":\"" + pid + "\"}}");
-                JSONObject o = new JSONObject(r).optJSONObject("result");
-                if (o == null) o = new JSONObject(r);
+                JSONObject r = new JSONObject(api("{\"message_id\":2,\"command\":\"players/get\",\"args\":{\"player_id\":\"" + pid + "\"}}"));
+                JSONObject o = r.optJSONObject("result"); if (o == null) o = r;
                 JSONObject cm = o.optJSONObject("current_media");
                 String t = cm != null ? cm.optString("title", "") : "";
                 String a = cm != null ? cm.optString("artist", "") : "";
@@ -188,21 +209,54 @@ public class MainActivity extends Activity {
                 String st = o.optString("playback_state", "idle");
                 int el = o.optInt("elapsed_time", 0);
                 int dur = cm != null ? cm.optInt("duration", 0) : 0;
+                int vol = o.optInt("volume_level", -1);
                 boolean p = "playing".equals(st);
                 ui.post(() -> {
                     playing = p;
                     title.setText(t.isEmpty() ? "未在播放" : t);
                     artist.setText(a);
-                    status.setText(st + (dur > 0 ? "  " + el + "s / " + dur + "s" : ""));
+                    status.setText(st + (dur > 0 ? "   " + el + "s / " + dur + "s" : ""));
                     if (dur > 0) { progress.setMax(dur); progress.setProgress(el); }
+                    if (vol >= 0 && !dragging) volume.setProgress(vol);
                 });
-                if (!img.isEmpty() && (lastArt == null || !img.equals(lastArtTag))) loadArt(img);
+                if (!img.isEmpty() && !img.equals(lastArtTag)) loadArt(img);
+                loadQueue();
             } catch (Exception ignored) {}
-            ui.postDelayed(this::poll, 2500);
+            ui.postDelayed(this::poll, 3000);
         }).start();
     }
 
-    String lastArtTag;
+    private void loadQueue() {
+        try {
+            String qid = sp.getString("player", "up400bde4c");
+            JSONObject r = new JSONObject(api("{\"message_id\":3,\"command\":\"player_queues/items\",\"args\":{\"queue_id\":\"" + qid + "\",\"limit\":12}}"));
+            JSONArray arr = r.optJSONArray("result");
+            if (arr == null) return;
+            List<String> names = new ArrayList<>();
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject it = arr.optJSONObject(i);
+                if (it == null) continue;
+                String nm = it.optString("name", "");
+                String ar = it.optString("artist", "");
+                names.add((nm.isEmpty() ? "(未知)" : nm) + (ar.isEmpty() ? "" : "  ·  " + ar));
+            }
+            ui.post(() -> {
+                if (names.size() == queueBox.getChildCount()) return;
+                queueBox.removeAllViews();
+                for (int i = 0; i < names.size(); i++) {
+                    final int idx = i;
+                    TextView tv = new TextView(this);
+                    tv.setText((i + 1) + ".  " + names.get(i));
+                    tv.setTextColor(Color.parseColor("#DDFFFFFF"));
+                    tv.setTextSize(14);
+                    tv.setPadding(dp(6), dp(7), dp(6), dp(7));
+                    tv.setOnClickListener(v -> apiAsync("{\"message_id\":4,\"command\":\"player_queues/play_index\",\"args\":{\"queue_id\":\"" + qid + "\",\"index\":" + idx + "}}"));
+                    queueBox.addView(tv);
+                }
+            });
+        } catch (Exception ignored) {}
+    }
+
     private void loadArt(String url) {
         lastArtTag = url;
         new Thread(() -> {
@@ -212,6 +266,7 @@ public class MainActivity extends Activity {
                 c.setConnectTimeout(5000); c.setReadTimeout(8000);
                 Bitmap bm = BitmapFactory.decodeStream(c.getInputStream());
                 if (bm == null) return;
+                lastArt = bm;
                 int col = dominantOf(bm);
                 ui.post(() -> { art.setImageBitmap(bm); dominant = col; paint(); });
             } catch (Exception ignored) {}
@@ -220,12 +275,12 @@ public class MainActivity extends Activity {
 
     private int dominantOf(Bitmap b) {
         int w = b.getWidth(), h = b.getHeight(); long r = 0, g = 0, bl = 0; int cnt = 0;
-        for (int y = h / 8; y < h * 7 / 8; y += Math.max(1, h / 24)) {
-            for (int x = w / 8; x < w * 7 / 8; x += Math.max(1, w / 24)) {
+        int sx = Math.max(1, w / 20), sy = Math.max(1, h / 20);
+        for (int y = h / 8; y < h * 7 / 8; y += sy)
+            for (int x = w / 8; x < w * 7 / 8; x += sx) {
                 int p = b.getPixel(x, y);
                 r += (p >> 16) & 0xFF; g += (p >> 8) & 0xFF; bl += p & 0xFF; cnt++;
             }
-        }
         if (cnt == 0) return Color.DKGRAY;
         return Color.rgb((int) (r / cnt), (int) (g / cnt), (int) (bl / cnt));
     }
@@ -234,59 +289,49 @@ public class MainActivity extends Activity {
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
         col.setBackgroundColor(Color.parseColor("#101418"));
-        col.setPadding(dp(50), dp(24), dp(50), dp(24));
-        TextView h = new TextView(this);
-        h.setText("设置");
-        h.setTextColor(Color.WHITE);
-        h.setTextSize(22);
+        col.setPadding(dp(60), dp(24), dp(60), dp(24));
+
+        TextView h = new TextView(this); h.setText("设置"); h.setTextColor(Color.WHITE); h.setTextSize(20);
         col.addView(h);
 
-        final EditText host = field("服务器主机", false);
-        host.setText(sp.getString("host", "192.168.110.15"));
-        final EditText port = field("端口", true);
-        port.setText(sp.getString("port", "8095"));
-        final EditText token = field("访问令牌", false);
-        token.setText(sp.getString("token", ""));
+        final EditText host = field("服务器主机", false); host.setText(sp.getString("host", "192.168.110.15"));
+        final EditText port = field("端口", true); port.setText(sp.getString("port", "8095"));
+        final EditText token = field("访问令牌", false); token.setText(sp.getString("token", ""));
         col.addView(host); col.addView(port); col.addView(token);
 
         final Spinner spn = new Spinner(this);
-        ArrayAdapter<String> ad = new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, new java.util.ArrayList<>());
+        final ArrayAdapter<String> ad = new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, new ArrayList<>());
         spn.setAdapter(ad);
         col.addView(spn);
+
+        final Switch dyn = new Switch(this);
+        dyn.setText("动态配色（跟随封面）"); dyn.setTextColor(Color.WHITE);
+        dyn.setChecked(sp.getBoolean("dynamic", true));
+        col.addView(dyn);
+
         new Thread(() -> {
             try {
-                String r = api("{\"message_id\":3,\"command\":\"players/all\",\"args\":{}}");
-                org.json.JSONArray arr = new org.json.JSONArray(new JSONObject(r).get("result").toString());
-                final java.util.List<String> names = new java.util.ArrayList<>();
-                final java.util.List<String> ids = new java.util.ArrayList<>();
-                for (int i = 0; i < arr.length(); i++) {
-                    JSONObject o = arr.getJSONObject(i);
-                    if (!"group".equals(o.optString("type"))) continue;
-                    names.add(o.optString("name") + " (组)");
-                    ids.add(o.optString("player_id"));
-                }
-                for (int i = 0; i < arr.length(); i++) {
-                    JSONObject o = arr.getJSONObject(i);
-                    if ("group".equals(o.optString("type"))) continue;
-                    if (!o.optBoolean("available", true)) continue;
-                    names.add(o.optString("name"));
-                    ids.add(o.optString("player_id"));
-                }
+                JSONObject r = new JSONObject(api("{\"message_id\":5,\"command\":\"players/all\",\"args\":{}}"));
+                JSONArray arr = r.optJSONArray("result");
+                final List<String> names = new ArrayList<>();
+                final List<String> ids = new ArrayList<>();
+                for (int pass = 0; pass < 2 && arr != null; pass++)
+                    for (int i = 0; i < arr.length(); i++) {
+                        JSONObject o = arr.optJSONObject(i); if (o == null) continue;
+                        boolean isGroup = "group".equals(o.optString("type"));
+                        if (pass == 0 && !isGroup) continue;
+                        if (pass == 1 && isGroup) continue;
+                        names.add(o.optString("name") + (isGroup ? "   [组]" : ""));
+                        ids.add(o.optString("player_id"));
+                    }
                 ui.post(() -> {
                     ad.clear(); ad.addAll(names); ad.notifyDataSetChanged();
-                    String cur = sp.getString("player", "up400bde4c");
-                    int idx = ids.indexOf(cur);
+                    int idx = ids.indexOf(sp.getString("player", "up400bde4c"));
                     if (idx >= 0) spn.setSelection(idx);
                     spn.setTag(ids);
                 });
             } catch (Exception ignored) {}
         }).start();
-
-        final Switch dyn = new Switch(this);
-        dyn.setText("动态配色（跟随专辑封面）");
-        dyn.setTextColor(Color.WHITE);
-        dyn.setChecked(sp.getBoolean("dynamic", true));
-        col.addView(dyn);
 
         Button save = new Button(this);
         save.setText("保存");
@@ -297,16 +342,21 @@ public class MainActivity extends Activity {
             e.putString("token", token.getText().toString().trim());
             e.putBoolean("dynamic", dyn.isChecked());
             Object tag = spn.getTag();
-            if (tag instanceof java.util.List) {
-                java.util.List<?> ids = (java.util.List<?>) tag;
+            if (tag instanceof List) {
+                List<?> ids = (List<?>) tag;
                 int i = spn.getSelectedItemPosition();
                 if (i >= 0 && i < ids.size()) e.putString("player", String.valueOf(ids.get(i)));
             }
             e.apply();
-            root.removeAllViews();
-            showPlayer();
+            lastArt = null; lastArtTag = null;
+            root.removeAllViews(); showPlayer();
         });
         col.addView(save);
+
+        Button close = new Button(this);
+        close.setText("返回");
+        close.setOnClickListener(v -> { root.removeAllViews(); showPlayer(); });
+        col.addView(close);
 
         ScrollView sv = new ScrollView(this);
         sv.addView(col);
