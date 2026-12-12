@@ -2,7 +2,7 @@ plugins { id 'com.android.application' }
 android {
     namespace 'com.knight914.malite'
     compileSdk 33
-    defaultConfig { applicationId "com.knight914.malite"; minSdk 28; targetSdk 28; versionCode 8; versionName "1.0" }
+    defaultConfig { applicationId "com.knight914.malite"; minSdk 28; targetSdk 28; versionCode 9; versionName "1.0" }
     buildTypes { release { minifyEnabled false } }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
