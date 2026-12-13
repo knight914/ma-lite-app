@@ -528,6 +528,20 @@ public class MainActivity extends Activity {
         });
     }
 
+    private String tryLyrics(JSONObject track) {
+        try {
+            JSONObject r = new JSONObject(api("{\"message_id\":11,\"command\":\"metadata/get_track_lyrics\",\"args\":{\"track\":" + track.toString() + "}}"));
+            JSONArray res = r.optJSONArray("result");
+            if (res != null) {
+                for (int i = 0; i < res.length(); i++) {
+                    String v = res.optString(i, "");
+                    if (v != null && v.contains("[")) return v;
+                }
+            }
+        } catch (Exception ignored) {}
+        return "";
+    }
+
     private void fetchLyrics(final JSONObject track) {
         final String uri = track.optString("uri", "");
         if (uri.isEmpty() || uri.equals(lrcUri)) return;
@@ -541,17 +555,36 @@ public class MainActivity extends Activity {
             lyricsBox.addView(t);
         });
         new Thread(() -> {
-            String lrc = "";
-            try {
-                JSONObject r = new JSONObject(api("{\"message_id\":11,\"command\":\"metadata/get_track_lyrics\",\"args\":{\"track\":" + track.toString() + "}}"));
-                JSONArray res = r.optJSONArray("result");
-                if (res != null) {
-                    for (int i = 0; i < res.length(); i++) {
-                        String v = res.optString(i, "");
-                        if (v != null && v.contains("[")) { lrc = v; break; }
-                    }
+            String lrc = tryLyrics(track);
+            if (lrc.isEmpty()) {
+                String nm = track.optString("name", "");
+                String ar = "";
+                JSONArray ars = track.optJSONArray("artists");
+                if (ars != null && ars.length() > 0) {
+                    JSONObject a0 = ars.optJSONObject(0);
+                    if (a0 != null) ar = a0.optString("name", "");
                 }
-            } catch (Exception ignored) {}
+                String q = (nm + " " + ar).trim();
+                if (!q.isEmpty()) {
+                    try {
+                        JSONObject r = new JSONObject(api("{\"message_id\":12,\"command\":\"music/search\",\"args\":{\"search_query\":\"" + q.replace("\"", "") + "\",\"media_types\":[\"track\"],\"limit\":5}}"));
+                        JSONObject o = r.optJSONObject("result");
+                        if (o == null) o = r;
+                        JSONArray arr = o.optJSONArray("tracks");
+                        String want = uri;
+                        JSONObject best = null;
+                        if (arr != null) {
+                            for (int i = 0; i < arr.length(); i++) {
+                                JSONObject t2 = arr.optJSONObject(i);
+                                if (t2 == null) continue;
+                                if (best == null || want.equals(t2.optString("uri", ""))) best = t2;
+                                if (want.equals(t2.optString("uri", ""))) break;
+                            }
+                        }
+                        if (best != null) lrc = tryLyrics(best);
+                    } catch (Exception ignored) {}
+                }
+            }
             parseLrc(lrc);
         }).start();
     }
