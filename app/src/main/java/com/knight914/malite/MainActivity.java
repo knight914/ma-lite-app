@@ -546,11 +546,14 @@ public class MainActivity extends Activity {
 
     private String tryLyrics(JSONObject track) {
         try {
-            JSONObject r = new JSONObject(apiLong("{\"message_id\":11,\"command\":\"metadata/get_track_lyrics\",\"args\":{\"track\":" + track.toString() + "}}");
+            String body = apiLong("{\"message_id\":11,\"command\":\"metadata/get_track_lyrics\",\"args\":{\"track\":" + track.toString() + "}}");
             JSONArray res;
             String bt = body.trim();
-            if (bt.startsWith("[")) { res = new JSONArray(bt); }
-            else { res = new JSONObject(bt).optJSONArray("result"); }
+            if (bt.startsWith("[")) {
+                res = new JSONArray(bt);
+            } else {
+                res = new JSONObject(bt).optJSONArray("result");
+            }
             if (res != null) {
                 for (int i = 0; i < res.length(); i++) {
                     String v = res.optString(i, "");
