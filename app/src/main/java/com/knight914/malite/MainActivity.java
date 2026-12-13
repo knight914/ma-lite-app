@@ -301,49 +301,6 @@ public class MainActivity extends Activity {
         }).start();
     }
 
-    private void loadQueue() {
-        try {
-            String qid = sp.getString("player", "up400bde4c");
-            JSONObject r = new JSONObject(api("{\"message_id\":3,\"command\":\"player_queues/items\",\"args\":{\"queue_id\":\"" + qid + "\",\"limit\":12}}"));
-            JSONArray arr = r.optJSONArray("result");
-            if (arr == null) return;
-            List<String> names = new ArrayList<>();
-            for (int i = 0; i < arr.length(); i++) {
-                JSONObject it = arr.optJSONObject(i);
-                if (it == null) continue;
-                String nm = it.optString("name", "");
-                String ar = it.optString("artist", "");
-                names.add((nm.isEmpty() ? "(未知)" : nm) + (ar.isEmpty() ? "" : "  ·  " + ar));
-            }
-            ui.post(() -> {
-                if (names.isEmpty()) {
-                    if (queueBox.getChildCount() != 1) {
-                        queueBox.removeAllViews();
-                        TextView e = new TextView(this);
-                        e.setText("队列为空");
-                        e.setTextColor(Color.parseColor("#66FFFFFF"));
-                        e.setTextSize(13);
-                        e.setPadding(dp(6), dp(10), 0, 0);
-                        queueBox.addView(e);
-                    }
-                    return;
-                }
-                if (names.size() == queueBox.getChildCount()) return;
-                queueBox.removeAllViews();
-                for (int i = 0; i < names.size(); i++) {
-                    final int idx = i;
-                    TextView tv = new TextView(this);
-                    tv.setText((i + 1) + ".  " + names.get(i));
-                    tv.setTextColor(Color.parseColor("#DDFFFFFF"));
-                    tv.setTextSize(14);
-                    tv.setPadding(dp(6), dp(7), dp(6), dp(7));
-                    tv.setOnClickListener(v -> apiAsync("{\"message_id\":4,\"command\":\"player_queues/play_index\",\"args\":{\"queue_id\":\"" + qid + "\",\"index\":" + idx + "}}"));
-                    queueBox.addView(tv);
-                }
-            });
-        } catch (Exception ignored) {}
-    }
-
     private void loadArt(String url) {
         lastArtTag = url;
         new Thread(() -> {
