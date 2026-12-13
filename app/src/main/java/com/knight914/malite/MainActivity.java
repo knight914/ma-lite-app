@@ -600,9 +600,10 @@ public class MainActivity extends Activity {
                         android.util.Log.d("MALITE", "search q=" + q + " got=" + (best == null ? "null" : best.optString("uri")));
                         if (best != null) lrc = tryLyrics(best);
                         android.util.Log.d("MALITE", "fallback lrc len=" + lrc.length());
-                    } catch (Exception ignored) {}
-                }
+                    } catch (Exception e) { android.util.Log.d("MALITE", "search err: " + e); }
+                } else { android.util.Log.d("MALITE", "empty query"); }
             }
+            android.util.Log.d("MALITE", "final lrc len=" + lrc.length());
             parseLrc(lrc);
         }).start();
     }
