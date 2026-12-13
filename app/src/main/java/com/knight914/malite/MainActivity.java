@@ -142,7 +142,7 @@ public class MainActivity extends Activity {
         artHint.setTextColor(Color.parseColor("#40FFFFFF"));
         artHint.setGravity(Gravity.CENTER);
         artWrap.addView(artHint, new FrameLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT));
-        LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(dp(400), dp(400));
+        LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(dp(440), dp(440));
         alp.rightMargin = dp(38);
         main.addView(artWrap, alp);
 
@@ -170,9 +170,13 @@ public class MainActivity extends Activity {
         main.addView(right, new LinearLayout.LayoutParams(0, dp(400), 1f));
         page.addView(main, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
+        View divider = new View(this);
+        divider.setBackgroundColor(Color.parseColor("#14FFFFFF"));
+        page.addView(divider, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(1)));
+
         LinearLayout bottom = new LinearLayout(this);
         bottom.setOrientation(LinearLayout.VERTICAL);
-        bottom.setPadding(0, dp(6), 0, 0);
+        bottom.setPadding(0, dp(8), 0, 0);
 
         LinearLayout timeRow = new LinearLayout(this);
         timeRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -685,7 +689,7 @@ public class MainActivity extends Activity {
             for (String tx : texts) {
                 TextView tv = new TextView(this);
                 tv.setText(tx.isEmpty() ? " " : tx);
-                tv.setTextSize(17);
+                tv.setTextSize(18);
                 tv.setTextColor(Color.parseColor("#66FFFFFF"));
                 tv.setPadding(dp(8), dp(5), dp(8), dp(5));
                 lyricsBox.addView(tv);
