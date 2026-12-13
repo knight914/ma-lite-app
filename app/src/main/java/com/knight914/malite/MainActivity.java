@@ -571,9 +571,8 @@ public class MainActivity extends Activity {
             lyricsBox.addView(t);
         });
         new Thread(() -> {
-            String lrc = tryLyrics(track);
-            android.util.Log.d("MALITE", "direct lrc len=" + lrc.length() + " uri=" + uri);
-            if (lrc.isEmpty()) {
+            String lrc = "";
+            {
                 String nm = track.optString("name", "");
                 String ar = "";
                 JSONArray ars = track.optJSONArray("artists");
