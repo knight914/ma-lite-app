@@ -251,6 +251,22 @@ public class MainActivity extends Activity {
         return new String(o.toByteArray(), "UTF-8");
     }
 
+    private String apiLong(String body) throws Exception {
+        HttpURLConnection c = (HttpURLConnection) new URL(base() + "/api").openConnection();
+        c.setRequestMethod("POST");
+        c.setRequestProperty("Content-Type", "application/json");
+        c.setRequestProperty("Authorization", "Bearer " + sp.getString("token", ""));
+        c.setDoOutput(true);
+        c.setConnectTimeout(5000); c.setReadTimeout(30000);
+        c.getOutputStream().write(body.getBytes("UTF-8"));
+        InputStream in = c.getInputStream();
+        java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
+        byte[] buf = new byte[8192]; int n;
+        while ((n = in.read(buf)) > 0) o.write(buf, 0, n);
+        in.close();
+        return new String(o.toByteArray(), "UTF-8");
+    }
+
     private void apiAsync(String body) {
         new Thread(() -> { try { api(body); } catch (Exception ignored) {} }).start();
     }
@@ -530,7 +546,7 @@ public class MainActivity extends Activity {
 
     private String tryLyrics(JSONObject track) {
         try {
-            JSONObject r = new JSONObject(api("{\"message_id\":11,\"command\":\"metadata/get_track_lyrics\",\"args\":{\"track\":" + track.toString() + "}}"));
+            JSONObject r = new JSONObject(apiLong("{\"message_id\":11,\"command\":\"metadata/get_track_lyrics\",\"args\":{\"track\":" + track.toString() + "}}"));
             JSONArray res = r.optJSONArray("result");
             if (res != null) {
                 for (int i = 0; i < res.length(); i++) {
@@ -567,7 +583,7 @@ public class MainActivity extends Activity {
                 String q = (nm + " " + ar).trim();
                 if (!q.isEmpty()) {
                     try {
-                        JSONObject r = new JSONObject(api("{\"message_id\":12,\"command\":\"music/search\",\"args\":{\"search_query\":\"" + q.replace("\"", "") + "\",\"media_types\":[\"track\"],\"limit\":5}}"));
+                        JSONObject r = new JSONObject(apiLong("{\"message_id\":12,\"command\":\"music/search\",\"args\":{\"search_query\":\"" + q.replace("\"", "") + "\",\"media_types\":[\"track\"],\"limit\":5}}"));
                         JSONObject o = r.optJSONObject("result");
                         if (o == null) o = r;
                         JSONArray arr = o.optJSONArray("tracks");
