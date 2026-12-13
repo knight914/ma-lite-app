@@ -185,7 +185,8 @@ public class MainActivity extends Activity {
         progress.setEnabled(false);
         progress.setMinimumWidth(0);
         progress.setPadding(0, 0, 0, 0);
-        timeRow.addView(progress, new LinearLayout.LayoutParams(0, dp(34), 1f));
+        try { progress.getThumb().setTint(Color.TRANSPARENT); } catch (Exception ignored) {}
+        timeRow.addView(progress, new LinearLayout.LayoutParams(0, dp(40), 1f));
         TextView volLabel0 = new TextView(this);
         volLabel0.setText("音量");
         volLabel0.setTextColor(Color.parseColor("#8AFFFFFF"));
