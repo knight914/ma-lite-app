@@ -103,7 +103,7 @@ public class MainActivity extends Activity {
         root.removeAllViews();
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
-        page.setPadding(dp(30), dp(12), dp(30), dp(14));
+        page.setPadding(dp(26), dp(10), dp(26), dp(10));
 
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
@@ -112,7 +112,7 @@ public class MainActivity extends Activity {
         pname.setText(playerName() + "  \u25BE");
         pname.setTextColor(Color.parseColor("#CCFFFFFF"));
         pname.setTextSize(13);
-        pname.setPadding(dp(4), dp(6), dp(4), dp(6));
+        pname.setPadding(dp(4), dp(4), dp(4), dp(4));
         pname.setOnClickListener(v -> showPlayerPicker());
         TextView search = iconBtn("\uD83D\uDD0D");
         search.setOnClickListener(v -> showSearch());
@@ -123,10 +123,9 @@ public class MainActivity extends Activity {
         bar.addView(gear);
         page.addView(bar);
 
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(0, dp(10), 0, dp(10));
+        LinearLayout main = new LinearLayout(this);
+        main.setOrientation(LinearLayout.HORIZONTAL);
+        main.setGravity(Gravity.CENTER_VERTICAL);
 
         art = new ImageView(this);
         art.setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -135,68 +134,60 @@ public class MainActivity extends Activity {
         artBg.setCornerRadius(dp(12));
         art.setBackground(artBg);
         art.setClipToOutline(true);
-        LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(dp(260), dp(260));
-        row.addView(art, alp);
+        main.addView(art, new LinearLayout.LayoutParams(dp(300), dp(300)));
 
-        LinearLayout info = new LinearLayout(this);
-        info.setOrientation(LinearLayout.VERTICAL);
-        info.setPadding(dp(26), 0, 0, 0);
+        lrcScroll = new ScrollView(this);
+        lrcScroll.setPadding(dp(28), 0, 0, 0);
+        lyricsBox = new LinearLayout(this);
+        lyricsBox.setOrientation(LinearLayout.VERTICAL);
+        lyricsBox.setPadding(0, dp(120), 0, dp(120));
+        lrcScroll.addView(lyricsBox);
+        main.addView(lrcScroll, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f));
+        page.addView(main, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        LinearLayout bottom = new LinearLayout(this);
+        bottom.setOrientation(LinearLayout.VERTICAL);
+        bottom.setPadding(0, dp(8), 0, 0);
 
         title = new TextView(this);
         title.setTextColor(Color.WHITE);
-        title.setTextSize(24);
-        title.setMaxLines(2);
+        title.setTextSize(22);
+        title.setMaxLines(1);
         artist = new TextView(this);
         artist.setTextColor(Color.parseColor("#B3FFFFFF"));
-        artist.setTextSize(14);
-        artist.setPadding(0, dp(6), 0, dp(18));
+        artist.setTextSize(13);
+        artist.setPadding(0, dp(2), 0, dp(8));
 
         progress = new SeekBar(this);
         progress.setEnabled(false);
-        progress.setPadding(0, 0, 0, 0);
         progress.setMinimumWidth(0);
+        progress.setPadding(0, 0, 0, 0);
+
         status = new TextView(this);
         status.setTextColor(Color.parseColor("#8AFFFFFF"));
         status.setTextSize(11);
-        status.setPadding(dp(2), 0, 0, dp(12));
 
-        LinearLayout ctrl = new LinearLayout(this);
-        ctrl.setOrientation(LinearLayout.HORIZONTAL);
-        ctrl.setGravity(Gravity.START);
-        ctrl.setPadding(0, 0, 0, dp(10));
+        LinearLayout ctrlRow = new LinearLayout(this);
+        ctrlRow.setOrientation(LinearLayout.HORIZONTAL);
+        ctrlRow.setGravity(Gravity.CENTER_VERTICAL);
         TextView prev = ctrlBtn("\u23EE"), play = ctrlBtn("\u23EF"), next = ctrlBtn("\u23ED");
-        ctrl.addView(prev); ctrl.addView(play); ctrl.addView(next);
-
-        LinearLayout volRow = new LinearLayout(this);
-        volRow.setOrientation(LinearLayout.HORIZONTAL);
-        volRow.setGravity(Gravity.CENTER_VERTICAL);
+        ctrlRow.addView(prev); ctrlRow.addView(play); ctrlRow.addView(next);
+        TextView spacer = new TextView(this);
+        ctrlRow.addView(spacer, new LinearLayout.LayoutParams(0, 1, 1f));
         TextView vl = new TextView(this);
         vl.setText("音量");
         vl.setTextColor(Color.parseColor("#8AFFFFFF"));
         vl.setTextSize(12);
         volume = new SeekBar(this);
         volume.setMax(100);
-        volRow.addView(vl);
-        volRow.addView(volume, new LinearLayout.LayoutParams(dp(200), LinearLayout.LayoutParams.WRAP_CONTENT));
+        ctrlRow.addView(vl);
+        ctrlRow.addView(volume, new LinearLayout.LayoutParams(dp(220), LinearLayout.LayoutParams.WRAP_CONTENT));
 
-        info.addView(title); info.addView(artist);
-        info.addView(progress, new LinearLayout.LayoutParams(dp(520), dp(30)));
-        info.addView(status); info.addView(ctrl); info.addView(volRow);
-        row.addView(info, new LinearLayout.LayoutParams(dp(560), LinearLayout.LayoutParams.WRAP_CONTENT));
-
-        FrameLayout center = new FrameLayout(this);
-        FrameLayout.LayoutParams rowLp = new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT);
-        rowLp.gravity = Gravity.CENTER;
-        center.addView(row, rowLp);
-        page.addView(center, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
-
-        lrcScroll = new ScrollView(this);
-        lyricsBox = new LinearLayout(this);
-        lyricsBox.setOrientation(LinearLayout.VERTICAL);
-        lyricsBox.setPadding(dp(10), dp(6), dp(10), dp(6));
-        lrcScroll.addView(lyricsBox);
-        page.addView(lrcScroll, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        bottom.addView(title); bottom.addView(artist);
+        bottom.addView(progress, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(28)));
+        bottom.addView(status);
+        bottom.addView(ctrlRow);
+        page.addView(bottom);
 
         root.addView(page, new FrameLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT));
 
