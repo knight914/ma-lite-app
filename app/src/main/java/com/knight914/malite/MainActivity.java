@@ -155,13 +155,13 @@ public class MainActivity extends Activity {
         artist = new TextView(this);
         artist.setTextColor(Color.parseColor("#B3FFFFFF"));
         artist.setTextSize(16);
-        artist.setPadding(0, dp(6), 0, dp(14));
+        artist.setPadding(0, dp(6), 0, dp(10));
 
         lrcScroll = new ScrollView(this);
         lrcScroll.setVerticalScrollBarEnabled(false);
         lyricsBox = new LinearLayout(this);
         lyricsBox.setOrientation(LinearLayout.VERTICAL);
-        lyricsBox.setPadding(0, dp(90), 0, dp(90));
+        lyricsBox.setPadding(0, dp(6), 0, dp(60));
         lrcScroll.addView(lyricsBox);
 
         right.addView(title);
