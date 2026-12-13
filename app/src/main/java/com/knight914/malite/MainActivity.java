@@ -573,8 +573,9 @@ public class MainActivity extends Activity {
         new Thread(() -> {
             String lrc = "";
             {
-                String nm = track.optString("name", "");
-                String ar = "";
+                String nm = track.optString("title", "");
+                if (nm.isEmpty()) nm = track.optString("name", "");
+                String ar = track.optString("artist", "");
                 JSONArray ars = track.optJSONArray("artists");
                 if (ars != null && ars.length() > 0) {
                     JSONObject a0 = ars.optJSONObject(0);
