@@ -103,7 +103,7 @@ public class MainActivity extends Activity {
         root.removeAllViews();
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
-        page.setPadding(dp(26), dp(10), dp(26), dp(10));
+        page.setPadding(dp(32), dp(12), dp(32), dp(16));
 
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
@@ -111,8 +111,8 @@ public class MainActivity extends Activity {
         TextView pname = new TextView(this);
         pname.setText(playerName() + "  \u25BE");
         pname.setTextColor(Color.parseColor("#CCFFFFFF"));
-        pname.setTextSize(13);
-        pname.setPadding(dp(4), dp(4), dp(4), dp(4));
+        pname.setTextSize(14);
+        pname.setPadding(dp(4), dp(6), dp(4), dp(6));
         pname.setOnClickListener(v -> showPlayerPicker());
         TextView search = iconBtn("\uD83D\uDD0D");
         search.setOnClickListener(v -> showSearch());
@@ -131,62 +131,81 @@ public class MainActivity extends Activity {
         art.setScaleType(ImageView.ScaleType.CENTER_CROP);
         GradientDrawable artBg = new GradientDrawable();
         artBg.setColor(Color.parseColor("#1AFFFFFF"));
-        artBg.setCornerRadius(dp(12));
+        artBg.setCornerRadius(dp(16));
         art.setBackground(artBg);
         art.setClipToOutline(true);
-        main.addView(art, new LinearLayout.LayoutParams(dp(340), dp(340)));
+        LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(dp(380), dp(380));
+        alp.rightMargin = dp(40);
+        main.addView(art, alp);
 
         lrcScroll = new ScrollView(this);
-        lrcScroll.setPadding(dp(28), 0, 0, 0);
+        lrcScroll.setVerticalScrollBarEnabled(false);
         lyricsBox = new LinearLayout(this);
         lyricsBox.setOrientation(LinearLayout.VERTICAL);
-        lyricsBox.setPadding(0, dp(120), 0, dp(120));
         lyricsBox.setGravity(Gravity.CENTER_VERTICAL);
+        lyricsBox.setPadding(dp(4), dp(150), dp(4), dp(150));
         lrcScroll.addView(lyricsBox);
         main.addView(lrcScroll, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f));
         page.addView(main, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
         LinearLayout bottom = new LinearLayout(this);
         bottom.setOrientation(LinearLayout.VERTICAL);
-        bottom.setPadding(0, dp(8), 0, 0);
+        bottom.setPadding(0, dp(10), 0, 0);
 
         title = new TextView(this);
         title.setTextColor(Color.WHITE);
-        title.setTextSize(22);
+        title.setTextSize(28);
         title.setMaxLines(1);
         artist = new TextView(this);
         artist.setTextColor(Color.parseColor("#B3FFFFFF"));
-        artist.setTextSize(13);
-        artist.setPadding(0, dp(2), 0, dp(8));
+        artist.setTextSize(15);
+        artist.setPadding(0, dp(4), 0, dp(10));
 
+        LinearLayout timeRow = new LinearLayout(this);
+        timeRow.setOrientation(LinearLayout.HORIZONTAL);
+        timeRow.setGravity(Gravity.CENTER_VERTICAL);
+        status = new TextView(this);
+        status.setTextColor(Color.parseColor("#99FFFFFF"));
+        status.setTextSize(13);
+        timeRow.addView(status, new LinearLayout.LayoutParams(dp(120), LinearLayout.LayoutParams.WRAP_CONTENT));
         progress = new SeekBar(this);
         progress.setEnabled(false);
         progress.setMinimumWidth(0);
         progress.setPadding(0, 0, 0, 0);
-
-        status = new TextView(this);
-        status.setTextColor(Color.parseColor("#8AFFFFFF"));
-        status.setTextSize(11);
+        timeRow.addView(progress, new LinearLayout.LayoutParams(0, dp(32), 1f));
 
         LinearLayout ctrlRow = new LinearLayout(this);
         ctrlRow.setOrientation(LinearLayout.HORIZONTAL);
         ctrlRow.setGravity(Gravity.CENTER_VERTICAL);
-        TextView prev = ctrlBtn("\u23EE"), play = ctrlBtn("\u23EF"), next = ctrlBtn("\u23ED");
-        ctrlRow.addView(prev); ctrlRow.addView(play); ctrlRow.addView(next);
+        ctrlRow.setPadding(0, dp(4), 0, 0);
+
+        TextView prev = ctrlBtn("\u23EE", 30);
+        TextView play = ctrlBtn("\u23EF", 36);
+        GradientDrawable circle = new GradientDrawable();
+        circle.setShape(GradientDrawable.OVAL);
+        circle.setColor(Color.parseColor("#26FFFFFF"));
+        play.setBackground(circle);
+        play.setGravity(Gravity.CENTER);
+        TextView next = ctrlBtn("\u23ED", 30);
+        ctrlRow.addView(prev);
+        ctrlRow.addView(play, new LinearLayout.LayoutParams(dp(84), dp(84)));
+        ctrlRow.addView(next);
+
         TextView spacer = new TextView(this);
         ctrlRow.addView(spacer, new LinearLayout.LayoutParams(0, 1, 1f));
+
         TextView vl = new TextView(this);
         vl.setText("音量");
         vl.setTextColor(Color.parseColor("#8AFFFFFF"));
-        vl.setTextSize(12);
+        vl.setTextSize(13);
         volume = new SeekBar(this);
         volume.setMax(100);
         ctrlRow.addView(vl);
-        ctrlRow.addView(volume, new LinearLayout.LayoutParams(dp(220), LinearLayout.LayoutParams.WRAP_CONTENT));
+        ctrlRow.addView(volume, new LinearLayout.LayoutParams(dp(190), LinearLayout.LayoutParams.WRAP_CONTENT));
 
-        bottom.addView(title); bottom.addView(artist);
-        bottom.addView(progress, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(28)));
-        bottom.addView(status);
+        bottom.addView(title);
+        bottom.addView(artist);
+        bottom.addView(timeRow);
         bottom.addView(ctrlRow);
         page.addView(bottom);
 
@@ -209,12 +228,15 @@ public class MainActivity extends Activity {
         poll();
     }
 
-    private TextView ctrlBtn(String s) {
+    private TextView ctrlBtn(String s) { return ctrlBtn(s, 24); }
+
+    private TextView ctrlBtn(String s, int size) {
         TextView t = new TextView(this);
         t.setText(s);
-        t.setTextSize(24);
+        t.setTextSize(size);
         t.setTextColor(Color.WHITE);
-        t.setPadding(dp(18), dp(4), dp(18), dp(4));
+        t.setPadding(dp(22), dp(6), dp(22), dp(6));
+        t.setGravity(Gravity.CENTER);
         t.setOnClickListener(v -> {});
         return t;
     }
@@ -582,6 +604,14 @@ public class MainActivity extends Activity {
                 String nm = track.optString("title", "");
                 if (nm.isEmpty()) nm = track.optString("name", "");
                 String ar = track.optString("artist", "");
+                int dash = nm.indexOf(" - ");
+                if (dash > 0) {
+                    String left = nm.substring(0, dash).trim();
+                    String right = nm.substring(dash + 3).trim();
+                    nm = right;
+                    if (ar.isEmpty()) ar = left;
+                }
+                if (ar.isEmpty() && !nm.isEmpty()) { /* keep */ }
                 JSONArray ars = track.optJSONArray("artists");
                 if (ars != null && ars.length() > 0) {
                     JSONObject a0 = ars.optJSONObject(0);
@@ -645,7 +675,7 @@ public class MainActivity extends Activity {
             for (String tx : texts) {
                 TextView tv = new TextView(this);
                 tv.setText(tx.isEmpty() ? " " : tx);
-                tv.setTextSize(16);
+                tv.setTextSize(17);
                 tv.setTextColor(Color.parseColor("#66FFFFFF"));
                 tv.setPadding(dp(8), dp(5), dp(8), dp(5));
                 lyricsBox.addView(tv);
