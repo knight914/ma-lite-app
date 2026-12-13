@@ -30,6 +30,7 @@ public class MainActivity extends Activity {
     Handler ui = new Handler(Looper.getMainLooper());
     FrameLayout root;
     ImageView art;
+    TextView artHint;
     TextView title, artist, status;
     SeekBar progress, volume;
     LinearLayout lyricsBox;
@@ -127,16 +128,23 @@ public class MainActivity extends Activity {
         main.setOrientation(LinearLayout.HORIZONTAL);
         main.setGravity(Gravity.CENTER_VERTICAL);
 
-        art = new ImageView(this);
-        art.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        FrameLayout artWrap = new FrameLayout(this);
         GradientDrawable artBg = new GradientDrawable();
         artBg.setColor(Color.parseColor("#1AFFFFFF"));
         artBg.setCornerRadius(dp(18));
-        art.setBackground(artBg);
-        art.setClipToOutline(true);
+        artWrap.setBackground(artBg);
+        art = new ImageView(this);
+        art.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        artWrap.addView(art, new FrameLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT));
+        artHint = new TextView(this);
+        artHint.setText("\u266A");
+        artHint.setTextSize(56);
+        artHint.setTextColor(Color.parseColor("#40FFFFFF"));
+        artHint.setGravity(Gravity.CENTER);
+        artWrap.addView(artHint, new FrameLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT));
         LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(dp(400), dp(400));
         alp.rightMargin = dp(38);
-        main.addView(art, alp);
+        main.addView(artWrap, alp);
 
         LinearLayout right = new LinearLayout(this);
         right.setOrientation(LinearLayout.VERTICAL);
@@ -178,6 +186,14 @@ public class MainActivity extends Activity {
         progress.setMinimumWidth(0);
         progress.setPadding(0, 0, 0, 0);
         timeRow.addView(progress, new LinearLayout.LayoutParams(0, dp(34), 1f));
+        TextView volLabel0 = new TextView(this);
+        volLabel0.setText("音量");
+        volLabel0.setTextColor(Color.parseColor("#8AFFFFFF"));
+        volLabel0.setTextSize(12);
+        timeRow.addView(volLabel0);
+        volume = new SeekBar(this);
+        volume.setMax(100);
+        timeRow.addView(volume, new LinearLayout.LayoutParams(dp(150), LinearLayout.LayoutParams.WRAP_CONTENT));
 
         LinearLayout ctrlRow = new LinearLayout(this);
         ctrlRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -191,19 +207,12 @@ public class MainActivity extends Activity {
         play.setBackground(circle);
         TextView next = ctrlBtn("\u23ED", 32);
 
-        TextView volLabel = new TextView(this);
-        volLabel.setText("音量");
-        volLabel.setTextColor(Color.parseColor("#8AFFFFFF"));
-        volLabel.setTextSize(13);
-        volume = new SeekBar(this);
-        volume.setMax(100);
 
+        ctrlRow.addView(new TextView(this), new LinearLayout.LayoutParams(0, 1, 1f));
         ctrlRow.addView(prev);
         ctrlRow.addView(play, new LinearLayout.LayoutParams(dp(88), dp(88)));
         ctrlRow.addView(next);
         ctrlRow.addView(new TextView(this), new LinearLayout.LayoutParams(0, 1, 1f));
-        ctrlRow.addView(volLabel);
-        ctrlRow.addView(volume, new LinearLayout.LayoutParams(dp(170), LinearLayout.LayoutParams.WRAP_CONTENT));
 
         bottom.addView(timeRow);
         bottom.addView(ctrlRow);
@@ -342,7 +351,7 @@ public class MainActivity extends Activity {
                 if (bm == null) return;
                 lastArt = bm;
                 int col = dominantOf(bm);
-                ui.post(() -> { art.setImageBitmap(bm); dominant = col; paint(); });
+                ui.post(() -> { art.setImageBitmap(bm); if (artHint != null) artHint.setVisibility(View.GONE); dominant = col; paint(); });
             } catch (Exception ignored) {}
         }).start();
     }
