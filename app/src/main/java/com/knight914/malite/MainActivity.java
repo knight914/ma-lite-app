@@ -32,9 +32,16 @@ public class MainActivity extends Activity {
     ImageView art;
     TextView title, artist, status;
     SeekBar progress, volume;
-    LinearLayout queueBox;
+    LinearLayout lyricsBox;
+    ScrollView lrcScroll;
+    List<Long> lrcTimes = new ArrayList<>();
+    List<String> lrcTexts = new ArrayList<>();
+    LinearLayout lrcLines;
+    String lrcUri = "", lrcLoading = "";
+    int lrcIndex = -1;
     boolean playing = false, dragging = false;
     String lastArtTag;
+    JSONObject lyrCur;
     Bitmap lastArt;
     int dominant = Color.parseColor("#1E88E5");
 
@@ -184,24 +191,12 @@ public class MainActivity extends Activity {
         center.addView(row, rowLp);
         page.addView(center, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
-        TextView qh = new TextView(this);
-        qh.setText("队列");
-        qh.setTextColor(Color.parseColor("#73FFFFFF"));
-        qh.setTextSize(12);
-        qh.setPadding(dp(4), dp(4), 0, dp(4));
-        page.addView(qh);
-
-        queueBox = new LinearLayout(this);
-        queueBox.setOrientation(LinearLayout.VERTICAL);
-        TextView ph = new TextView(this);
-        ph.setText("队列为空");
-        ph.setTextColor(Color.parseColor("#66FFFFFF"));
-        ph.setTextSize(13);
-        ph.setPadding(dp(6), dp(10), 0, 0);
-        queueBox.addView(ph);
-        ScrollView sv = new ScrollView(this);
-        sv.addView(queueBox);
-        page.addView(sv, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(130)));
+        lrcScroll = new ScrollView(this);
+        lyricsBox = new LinearLayout(this);
+        lyricsBox.setOrientation(LinearLayout.VERTICAL);
+        lyricsBox.setPadding(dp(10), dp(6), dp(10), dp(6));
+        lrcScroll.addView(lyricsBox);
+        page.addView(lrcScroll, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
         root.addView(page, new FrameLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT));
 
@@ -281,6 +276,7 @@ public class MainActivity extends Activity {
                 JSONObject r = new JSONObject(api("{\"message_id\":2,\"command\":\"players/get\",\"args\":{\"player_id\":\"" + pid + "\"}}"));
                 JSONObject o = r.optJSONObject("result"); if (o == null) o = r;
                 JSONObject cm = o.optJSONObject("current_media");
+                final JSONObject cm2 = cm;
                 String t = cm != null ? cm.optString("title", "") : "";
                 String a = cm != null ? cm.optString("artist", "") : "";
                 String img = cm != null ? cm.optString("image_url", "") : "";
@@ -297,8 +293,9 @@ public class MainActivity extends Activity {
                     if (dur > 0) { progress.setMax(dur); progress.setProgress(el); }
                     if (vol >= 0 && !dragging) volume.setProgress(vol);
                 });
+                if (!cm2.equals(lyrCur)) { lyrCur = cm2; fetchLyrics(cm2); }
+                ui.post(() -> highlight(el * 1000));
                 if (!img.isEmpty() && !img.equals(lastArtTag)) loadArt(img);
-                loadQueue();
             } catch (Exception ignored) {}
             ui.postDelayed(this::poll, 3000);
         }).start();
@@ -580,5 +577,90 @@ public class MainActivity extends Activity {
                 } catch (Exception ignored) {}
             }).start();
         });
+    }
+
+    private void fetchLyrics(final JSONObject track) {
+        final String uri = track.optString("uri", "");
+        if (uri.isEmpty() || uri.equals(lrcUri)) return;
+        lrcUri = uri;
+        ui.post(() -> {
+            lyricsBox.removeAllViews();
+            TextView t = new TextView(this);
+            t.setText("加载歌词…");
+            t.setTextColor(Color.parseColor("#66FFFFFF"));
+            t.setTextSize(14);
+            lyricsBox.addView(t);
+        });
+        new Thread(() -> {
+            String lrc = "";
+            try {
+                JSONObject r = new JSONObject(api("{\"message_id\":11,\"command\":\"metadata/get_track_lyrics\",\"args\":{\"track\":" + track.toString() + "}}"));
+                JSONArray res = r.optJSONArray("result");
+                if (res != null) {
+                    for (int i = 0; i < res.length(); i++) {
+                        String v = res.optString(i, "");
+                        if (v != null && v.contains("[")) { lrc = v; break; }
+                    }
+                }
+            } catch (Exception ignored) {}
+            parseLrc(lrc);
+        }).start();
+    }
+
+    private void parseLrc(String lrc) {
+        final List<Long> times = new ArrayList<>();
+        final List<String> texts = new ArrayList<>();
+        if (lrc != null && !lrc.isEmpty()) {
+            java.util.regex.Pattern pat = java.util.regex.Pattern.compile("\\[(\\d+):(\\d+)[.:](\\d+)\\](.*)");
+            for (String line : lrc.split("\n")) {
+                java.util.regex.Matcher m = pat.matcher(line.trim());
+                if (m.find()) {
+                    long ms = Long.parseLong(m.group(1)) * 60000 + Long.parseLong(m.group(2)) * 1000 + Long.parseLong(m.group(3));
+                    times.add(ms);
+                    texts.add(m.group(4).trim());
+                }
+            }
+        }
+        ui.post(() -> {
+            lrcTimes = times;
+            lrcTexts = texts;
+            lrcIndex = -1;
+            lyricsBox.removeAllViews();
+            if (texts.isEmpty()) {
+                TextView t = new TextView(this);
+                t.setText("暂无歌词");
+                t.setTextColor(Color.parseColor("#66FFFFFF"));
+                t.setTextSize(14);
+                lyricsBox.addView(t);
+                return;
+            }
+            for (String tx : texts) {
+                TextView tv = new TextView(this);
+                tv.setText(tx.isEmpty() ? " " : tx);
+                tv.setTextSize(16);
+                tv.setTextColor(Color.parseColor("#66FFFFFF"));
+                tv.setPadding(dp(8), dp(5), dp(8), dp(5));
+                lyricsBox.addView(tv);
+            }
+        });
+    }
+
+    private void highlight(int posMs) {
+        if (lrcTimes.isEmpty() || lyricsBox.getChildCount() != lrcTimes.size()) return;
+        int idx = -1;
+        for (int i = 0; i < lrcTimes.size(); i++) if (lrcTimes.get(i) <= posMs) idx = i; else break;
+        if (idx == lrcIndex) return;
+        lrcIndex = idx;
+        for (int i = 0; i < lyricsBox.getChildCount(); i++) {
+            View v = lyricsBox.getChildAt(i);
+            if (!(v instanceof TextView)) continue;
+            TextView tv = (TextView) v;
+            tv.setTextColor(i == idx ? Color.WHITE : Color.parseColor("#66FFFFFF"));
+            tv.setTextSize(i == idx ? 19 : 16);
+        }
+        if (idx >= 0 && idx < lyricsBox.getChildCount()) {
+            final View tv = lyricsBox.getChildAt(idx);
+            lrcScroll.post(() -> lrcScroll.smoothScrollTo(0, Math.max(0, tv.getTop() - lrcScroll.getHeight() / 2 + tv.getHeight() / 2)));
+        }
     }
 }
