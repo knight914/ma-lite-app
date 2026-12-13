@@ -103,7 +103,7 @@ public class MainActivity extends Activity {
         root.removeAllViews();
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
-        page.setPadding(dp(32), dp(12), dp(32), dp(16));
+        page.setPadding(dp(34), dp(12), dp(34), dp(14));
 
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
@@ -131,80 +131,87 @@ public class MainActivity extends Activity {
         art.setScaleType(ImageView.ScaleType.CENTER_CROP);
         GradientDrawable artBg = new GradientDrawable();
         artBg.setColor(Color.parseColor("#1AFFFFFF"));
-        artBg.setCornerRadius(dp(16));
+        artBg.setCornerRadius(dp(18));
         art.setBackground(artBg);
         art.setClipToOutline(true);
-        LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(dp(380), dp(380));
-        alp.rightMargin = dp(40);
+        LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(dp(400), dp(400));
+        alp.rightMargin = dp(38);
         main.addView(art, alp);
+
+        LinearLayout right = new LinearLayout(this);
+        right.setOrientation(LinearLayout.VERTICAL);
+        title = new TextView(this);
+        title.setTextColor(Color.WHITE);
+        title.setTextSize(30);
+        title.setMaxLines(1);
+        artist = new TextView(this);
+        artist.setTextColor(Color.parseColor("#B3FFFFFF"));
+        artist.setTextSize(16);
+        artist.setPadding(0, dp(6), 0, dp(14));
 
         lrcScroll = new ScrollView(this);
         lrcScroll.setVerticalScrollBarEnabled(false);
         lyricsBox = new LinearLayout(this);
         lyricsBox.setOrientation(LinearLayout.VERTICAL);
-        lyricsBox.setGravity(Gravity.CENTER_VERTICAL);
-        lyricsBox.setPadding(dp(4), dp(150), dp(4), dp(150));
+        lyricsBox.setPadding(0, dp(90), 0, dp(90));
         lrcScroll.addView(lyricsBox);
-        main.addView(lrcScroll, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f));
+
+        right.addView(title);
+        right.addView(artist);
+        right.addView(lrcScroll, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        main.addView(right, new LinearLayout.LayoutParams(0, dp(400), 1f));
         page.addView(main, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
         LinearLayout bottom = new LinearLayout(this);
         bottom.setOrientation(LinearLayout.VERTICAL);
-        bottom.setPadding(0, dp(10), 0, 0);
-
-        title = new TextView(this);
-        title.setTextColor(Color.WHITE);
-        title.setTextSize(28);
-        title.setMaxLines(1);
-        artist = new TextView(this);
-        artist.setTextColor(Color.parseColor("#B3FFFFFF"));
-        artist.setTextSize(15);
-        artist.setPadding(0, dp(4), 0, dp(10));
+        bottom.setPadding(0, dp(6), 0, 0);
 
         LinearLayout timeRow = new LinearLayout(this);
         timeRow.setOrientation(LinearLayout.HORIZONTAL);
         timeRow.setGravity(Gravity.CENTER_VERTICAL);
         status = new TextView(this);
-        status.setTextColor(Color.parseColor("#99FFFFFF"));
+        status.setTextColor(Color.parseColor("#B3FFFFFF"));
         status.setTextSize(13);
-        timeRow.addView(status, new LinearLayout.LayoutParams(dp(120), LinearLayout.LayoutParams.WRAP_CONTENT));
+        timeRow.addView(status, new LinearLayout.LayoutParams(dp(110), LinearLayout.LayoutParams.WRAP_CONTENT));
         progress = new SeekBar(this);
         progress.setEnabled(false);
         progress.setMinimumWidth(0);
         progress.setPadding(0, 0, 0, 0);
-        timeRow.addView(progress, new LinearLayout.LayoutParams(0, dp(32), 1f));
+        timeRow.addView(progress, new LinearLayout.LayoutParams(0, dp(34), 1f));
 
         LinearLayout ctrlRow = new LinearLayout(this);
         ctrlRow.setOrientation(LinearLayout.HORIZONTAL);
         ctrlRow.setGravity(Gravity.CENTER_VERTICAL);
-        ctrlRow.setPadding(0, dp(4), 0, 0);
 
-        TextView prev = ctrlBtn("\u23EE", 30);
-        TextView play = ctrlBtn("\u23EF", 36);
+        TextView prev = ctrlBtn("\u23EE", 32);
+        TextView play = ctrlBtn("\u23EF", 38);
         GradientDrawable circle = new GradientDrawable();
         circle.setShape(GradientDrawable.OVAL);
         circle.setColor(Color.parseColor("#26FFFFFF"));
         play.setBackground(circle);
-        play.setGravity(Gravity.CENTER);
-        TextView next = ctrlBtn("\u23ED", 30);
-        ctrlRow.addView(prev);
-        ctrlRow.addView(play, new LinearLayout.LayoutParams(dp(84), dp(84)));
-        ctrlRow.addView(next);
+        TextView next = ctrlBtn("\u23ED", 32);
 
-        TextView spacer = new TextView(this);
-        ctrlRow.addView(spacer, new LinearLayout.LayoutParams(0, 1, 1f));
-
-        TextView vl = new TextView(this);
-        vl.setText("音量");
-        vl.setTextColor(Color.parseColor("#8AFFFFFF"));
-        vl.setTextSize(13);
+        TextView volLabel = new TextView(this);
+        volLabel.setText("音量");
+        volLabel.setTextColor(Color.parseColor("#8AFFFFFF"));
+        volLabel.setTextSize(13);
         volume = new SeekBar(this);
         volume.setMax(100);
-        ctrlRow.addView(vl);
-        ctrlRow.addView(volume, new LinearLayout.LayoutParams(dp(190), LinearLayout.LayoutParams.WRAP_CONTENT));
 
-        bottom.addView(title);
-        bottom.addView(artist);
+        LinearLayout leftBox = new LinearLayout(this);
+        leftBox.setOrientation(LinearLayout.HORIZONTAL);
+        leftBox.setGravity(Gravity.CENTER_VERTICAL);
+        leftBox.addView(volLabel);
+        leftBox.addView(volume, new LinearLayout.LayoutParams(dp(150), LinearLayout.LayoutParams.WRAP_CONTENT));
+        leftBox.setAlpha(0f);
+
+        ctrlRow.addView(prev);
+        ctrlRow.addView(play, new LinearLayout.LayoutParams(dp(88), dp(88)));
+        ctrlRow.addView(next);
+        ctrlRow.addView(new TextView(this), new LinearLayout.LayoutParams(0, 1, 1f));
+        ctrlRow.addView(volLabel);
+        ctrlRow.addView(volume, new LinearLayout.LayoutParams(dp(170), LinearLayout.LayoutParams.WRAP_CONTENT));
+
         bottom.addView(timeRow);
         bottom.addView(ctrlRow);
         page.addView(bottom);
