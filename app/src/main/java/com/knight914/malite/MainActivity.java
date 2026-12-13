@@ -198,13 +198,6 @@ public class MainActivity extends Activity {
         volume = new SeekBar(this);
         volume.setMax(100);
 
-        LinearLayout leftBox = new LinearLayout(this);
-        leftBox.setOrientation(LinearLayout.HORIZONTAL);
-        leftBox.setGravity(Gravity.CENTER_VERTICAL);
-        leftBox.addView(volLabel);
-        leftBox.addView(volume, new LinearLayout.LayoutParams(dp(150), LinearLayout.LayoutParams.WRAP_CONTENT));
-        leftBox.setAlpha(0f);
-
         ctrlRow.addView(prev);
         ctrlRow.addView(play, new LinearLayout.LayoutParams(dp(88), dp(88)));
         ctrlRow.addView(next);
