@@ -134,13 +134,14 @@ public class MainActivity extends Activity {
         artBg.setCornerRadius(dp(12));
         art.setBackground(artBg);
         art.setClipToOutline(true);
-        main.addView(art, new LinearLayout.LayoutParams(dp(300), dp(300)));
+        main.addView(art, new LinearLayout.LayoutParams(dp(340), dp(340)));
 
         lrcScroll = new ScrollView(this);
         lrcScroll.setPadding(dp(28), 0, 0, 0);
         lyricsBox = new LinearLayout(this);
         lyricsBox.setOrientation(LinearLayout.VERTICAL);
         lyricsBox.setPadding(0, dp(120), 0, dp(120));
+        lyricsBox.setGravity(Gravity.CENTER_VERTICAL);
         lrcScroll.addView(lyricsBox);
         main.addView(lrcScroll, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f));
         page.addView(main, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
