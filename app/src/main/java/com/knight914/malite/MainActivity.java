@@ -554,7 +554,7 @@ public class MainActivity extends Activity {
                     if (v != null && v.contains("[")) return v;
                 }
             }
-        } catch (Exception ignored) {}
+        } catch (Exception e) { android.util.Log.d("MALITE", "lyrics err: " + e); }
         return "";
     }
 
@@ -572,6 +572,7 @@ public class MainActivity extends Activity {
         });
         new Thread(() -> {
             String lrc = tryLyrics(track);
+            android.util.Log.d("MALITE", "direct lrc len=" + lrc.length() + " uri=" + uri);
             if (lrc.isEmpty()) {
                 String nm = track.optString("name", "");
                 String ar = "";
@@ -597,7 +598,9 @@ public class MainActivity extends Activity {
                                 if (want.equals(t2.optString("uri", ""))) break;
                             }
                         }
+                        android.util.Log.d("MALITE", "search q=" + q + " got=" + (best == null ? "null" : best.optString("uri")));
                         if (best != null) lrc = tryLyrics(best);
+                        android.util.Log.d("MALITE", "fallback lrc len=" + lrc.length());
                     } catch (Exception ignored) {}
                 }
             }
